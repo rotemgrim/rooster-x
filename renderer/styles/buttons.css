@@ -166,3 +166,27 @@
     }
   }
 }
+
+/* the translucent button of the dark pages (Lists, add-to-list, a movie's page,
+   Settings); each use sets its own size */
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: white;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 0.4rem;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+  &:disabled { opacity: 0.5; cursor: default; }
+}
+
+/* the card that goes with it (the Lists page's rows, the Settings cards) */
+.ghost-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.75rem;
+}

@@ -743,7 +743,7 @@ export class VideoDetails extends LitElement {
                               })}
                           </div>
                           <div class="refresh-episodes">
-                              <div class="add-to-list-btn" @click=${this.refreshEpisodes}
+                              <div class="ghost-btn add-to-list-btn" @click=${this.refreshEpisodes}
                                   title="Fetch the still and plot of episodes that have none from TMDB">
                                   <i class="material-icons ${this.isRefreshingEpisodes ? "rotate-center" : ""}">sync</i>
                                   Refresh missing episode details
@@ -808,14 +808,14 @@ export class VideoDetails extends LitElement {
                     <br />
 
                     ${this.video.imdbId
-                        ? html`<div class="add-to-list-btn" @click=${this.openImdbLink}>
+                        ? html`<div class="ghost-btn add-to-list-btn" @click=${this.openImdbLink}>
                               <i class="material-icons">open_in_new</i> IMDb
                           </div>`
                         : ""}
-                    <div class="add-to-list-btn" @click=${this.trailerSearch}>
+                    <div class="ghost-btn add-to-list-btn" @click=${this.trailerSearch}>
                         <i class="material-icons">play_circle_outline</i> Trailer
                     </div>
-                    <div class="add-to-list-btn" @click=${this.subsSearch}>
+                    <div class="ghost-btn add-to-list-btn" @click=${this.subsSearch}>
                         <i class="material-icons">subtitles</i> Subs
                     </div>
 

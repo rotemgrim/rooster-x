@@ -19,26 +19,31 @@ export class SettingsPage extends LitElement {
         this.rooster.closeSidePanel();
     }
 
-    private fullSweep() {
-        IpcService.fullFilesScan();
-    }
-
-    private syncTorrents() {
-        IpcService.syncTorrents();
-    }
-
     public render() {
-        return html`<div class="page filters-page">
+        return html`<div class="page settings-page">
             <div class="page-top">
                 <h1>Settings</h1>
                 <div class="close" @click=${this.close}>X</div>
             </div>
             <div class="page-body">
-                <div class="section">
-                    <button @click="${this.fullSweep}">Full system sweep</button>
-                    <button @click="${this.syncTorrents}">Sync Torrents</button>
-                </div>
-                ${loggedInUser().isAdmin ? html`<section class="settings-users">
+                <section class="ghost-card settings-card">
+                    <h2>Library</h2>
+                    <div class="settings-action">
+                        <div>
+                            <h3>Full system sweep</h3>
+                            <p class="hint">Scans your media folders again.</p>
+                        </div>
+                        <button class="ghost-btn" @click=${() => IpcService.fullFilesScan()}>Sweep</button>
+                    </div>
+                    <div class="settings-action">
+                        <div>
+                            <h3>Sync torrents</h3>
+                            <p class="hint">Fetches the latest torrents again.</p>
+                        </div>
+                        <button class="ghost-btn" @click=${() => IpcService.syncTorrents()}>Sync</button>
+                    </div>
+                </section>
+                ${loggedInUser().isAdmin ? html`<section class="ghost-card settings-card">
                     <h2>Users</h2>
                     <p class="hint">Profiles with an age limit only see movies and series rated for their age (nothing
                         unrated) and have no Downloads.</p>

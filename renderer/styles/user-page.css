@@ -56,20 +56,6 @@
   }
 }
 
-/* Settings → Users */
-.settings-users {
-  margin-top: 2em;
-  max-width: 900px;
-  color: #ddd;
-  font-size: 1.4em;
-
-  & .hint {
-    margin: 0.4em 0 0.8em;
-    color: #999;
-    font-size: 0.8em;
-  }
-}
-
 /* the profiles list, in Settings and in the setup wizard */
 .user-profiles {
   & ul {
@@ -113,6 +99,14 @@
       margin: 0;
       font-size: 1em;
       padding: 0.2em 0.4em;
+      color: white;
+      background: #151515;
+      border: 1px solid #3a3a3a;
+      border-radius: 6px;
+      &:focus {
+        outline: none;
+        border-color: var(--accent-color);
+      }
     }
     & input[type=text] {
       flex: 1;

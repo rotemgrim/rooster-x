@@ -69,8 +69,8 @@ export class UserProfiles extends LitElement {
             </select>
             <label class="check"><input type="checkbox" .checked=${d.isAdmin}
                 @change=${(e: Event) => set({isAdmin: (e.target as HTMLInputElement).checked})}> Admin</label>
-            <button type="submit" ?disabled=${!d.firstName.trim()}>${d.id ? "Save" : "Add"}</button>
-            <button type="button" @click=${() => this.draft = null}>Cancel</button>
+            <button class="ghost-btn" type="submit" ?disabled=${!d.firstName.trim()}>${d.id ? "Save" : "Add"}</button>
+            <button class="ghost-btn" type="button" @click=${() => this.draft = null}>Cancel</button>
         </form>`;
     }
 
@@ -91,7 +91,7 @@ export class UserProfiles extends LitElement {
                 </li>`)}
                 ${this.draft?.id === 0 ? html`<li>${this.renderForm(this.draft)}</li>` : nothing}
             </ul>
-            ${this.draft ? nothing : html`<button class="secondary" @click=${() => this.draft = {...NEW_USER}}>Add user</button>`}
+            ${this.draft ? nothing : html`<button class="ghost-btn" @click=${() => this.draft = {...NEW_USER}}>Add user</button>`}
             ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
         </div>`;
     }

@@ -112,7 +112,7 @@ export class Lists extends LitElement {
         return html`<div class="lists-page">
             <div class="lists-header">
                 <h1>My Lists</h1>
-                <button class="ll-new" @click=${this.onCreate} ?disabled=${this.creating}>
+                <button class="ghost-btn ll-new" @click=${this.onCreate} ?disabled=${this.creating}>
                     <i class="material-icons">add</i> New list
                 </button>
             </div>
@@ -125,7 +125,7 @@ export class Lists extends LitElement {
                   </div>`
                 : html`<div class="ll-rows">
                       ${this.lists.map(
-                          l => html`<div class="ll-row" tabindex="0" @click=${() => this.openList(l)}>
+                          l => html`<div class="ghost-card ll-row" tabindex="0" @click=${() => this.openList(l)}>
                               ${this.renderStack(l.posters, l.name)}
                               <div class="ll-meta">
                                   <div class="ll-name">${l.name}</div>

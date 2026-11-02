@@ -181,12 +181,6 @@
         font-size: 2em;
       }
     }
-  }
-
-  .filters-page {
-    overflow: auto;
-    color-scheme: dark;
-
     & .page-top {
       flex: 0 0 auto;
       padding-bottom: 0.6em;
@@ -208,6 +202,26 @@
         cursor: pointer;
       }
     }
+  }
+
+  /* the cards of both side panels: the filters page's sections and the settings page's cards */
+  .filters-page :is(.sorting, .filters-genres, .filters),
+  .settings-page .settings-card {
+    float: none;
+    position: static;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    margin-top: 0;
+    padding: 0 14px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+  }
+
+  .filters-page {
+    overflow: auto;
+    color-scheme: dark;
+
     /* one column: sorting, then filters, then the long genre list */
     & .page-body > div {
       grid-template-columns: minmax(0, 1fr);
@@ -215,18 +229,7 @@
       row-gap: 14px;
       padding-bottom: 1em;
     }
-    & .sorting,
-    & .filters-genres,
-    & .filters {
-      float: none;
-      position: static;
-      width: auto;
-      min-width: 0;
-      height: auto;
-      margin-top: 0;
-      padding: 0 14px;
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 12px;
+    & :is(.sorting, .filters-genres, .filters) {
       & h2 {
         padding: 12px 0 4px;
         font-size: 1.05em;
@@ -297,19 +300,19 @@
         background: var(--accent-color);
       }
     }
-    /* the settings page reuses this layout */
-    & .section {
-      margin-bottom: 1em;
+  }
+
+  .settings-page {
+    & .page-body {
+      gap: 14px;
+      padding: 0.4em 0 1em;
+      font-size: 1.3em;
+    }
+    & .settings-card {
+      padding-bottom: 14px;
     }
     & button {
       min-height: 40px;
-      padding: 0 1em;
-      margin: 0.3em 0.3em 0.3em 0;
-    }
-    & input[type="text"] {
-      max-width: 100%;
-      box-sizing: border-box;
-      margin: 0.3em 0;
     }
   }
 

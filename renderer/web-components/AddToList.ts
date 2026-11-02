@@ -113,7 +113,7 @@ export class AddToList extends LitElement {
                           </ul>`}
                 </div>
                 <div class="atl-footer">
-                    <button class="atl-manage" @click=${this.goToLists}>
+                    <button class="ghost-btn atl-manage" @click=${this.goToLists}>
                         <i class="material-icons">playlist_play</i> Manage lists
                     </button>
                 </div>

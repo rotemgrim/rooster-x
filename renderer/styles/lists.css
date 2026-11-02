@@ -15,22 +15,9 @@
     & h1 { font-size: 2rem; margin: 0; flex: 1; }
 
     & .ll-new {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
       padding: 0.5rem 1rem;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 0.4rem;
-      color: white;
       font-size: 1rem;
-      cursor: pointer;
-      transition: background 0.15s;
-
       & i { font-size: 1.2rem; }
-
-      &:hover { background: rgba(255, 255, 255, 0.16); }
-      &:disabled { opacity: 0.5; cursor: default; }
     }
   }
 
@@ -52,9 +39,6 @@
     align-items: center;
     gap: 1.75rem;
     padding: 1.1rem 1.5rem;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 0.75rem;
     cursor: pointer;
     transition: background 0.2s, transform 0.2s, border-color 0.2s, box-shadow 0.2s;
 
@@ -412,14 +396,8 @@
     justify-content: flex-end;
 
     & .atl-manage {
-      display: inline-flex; align-items: center; gap: 0.4rem;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: white;
       padding: 0.45rem 0.85rem;
       border-radius: 0.3rem;
-      cursor: pointer;
-      &:hover { background: rgba(255, 255, 255, 0.16); }
       & i { font-size: 1.05rem; }
     }
   }
@@ -427,17 +405,9 @@
 
 /* ---- Add-to-list trigger inside VideoDetails ---------------------------- */
 .video-details .add-to-list-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
   padding: 0.5rem 0.9rem;
   margin-left: 0.5rem;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 0.3rem;
-  color: white;
-  cursor: pointer;
   font-size: 1rem;
-  &:hover { background: rgba(255, 255, 255, 0.16); }
   & i { font-size: 1.1rem; }
 }
