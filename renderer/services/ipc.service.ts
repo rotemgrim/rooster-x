@@ -174,10 +174,6 @@ export class IpcService {
         return promiseIpc.send("set-watched", payload);
     }
 
-    public static reprocessGenres(): Promise<string> {
-        return promiseIpc.send("reprocess-genres");
-    }
-
     public static getIMDBRating(id: number, imdbId: string | undefined): Promise<{Score: number, Votes: number} | null> {
         return promiseIpc.send("get-imdb-rating", {metaDataId: id, imdbId});
     }

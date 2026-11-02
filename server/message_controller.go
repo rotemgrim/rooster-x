@@ -589,33 +589,6 @@ func (s *Server) GetAllGenres(c *websocket.Conn, req PayloadRequest) {
 	transmitPromiseResponse(c, req, genres)
 }
 
-func (s *Server) ReprocessGenresRequest(c *websocket.Conn, req PayloadRequest) {
-
-	s.BroadcastMessage("Processing genres...")
-
-	count, err := s.ReprocessGenres()
-	if err != nil {
-		transmitPromiseReject(c, req, err)
-	}
-
-	s.BroadcastMessage(fmt.Sprintf("Processed %d genres", count))
-	transmitPromiseResponse(c, req, fmt.Sprintf("Processed %d genres", count))
-}
-
-func (s *Server) ReprocessGenres() (int, error) {
-	// This function is now a no-op with many-to-many architecture
-	// Genres are created incrementally when metadata is added
-	// Just return the count of existing genres
-	ctx := context.Background()
-	count, err := models.Genres().Count(ctx, db.DB)
-	if err != nil {
-		return 0, fmt.Errorf("could not count genres: %w", err)
-	}
-
-	log.Printf("Genre count: %d (using many-to-many architecture, no reprocessing needed)", count)
-	return int(count), nil
-}
-
 func (s *Server) setWatchedEpisode(c *websocket.Conn, req PayloadRequest, entityId int64, isWatched bool) {
 
 	type response struct {

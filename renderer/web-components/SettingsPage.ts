@@ -27,13 +27,6 @@ export class SettingsPage extends LitElement {
         IpcService.syncTorrents();
     }
 
-    private reprocessGenres() {
-        IpcService.reprocessGenres()
-            .then(() => {
-                this.rooster.reloadInPlace();
-            }).catch(console.log);
-    }
-
     public render() {
         return html`<div class="page filters-page">
             <div class="page-top">
@@ -45,8 +38,6 @@ export class SettingsPage extends LitElement {
                     <button @click="${this.fullSweep}">Full system sweep</button>
                     <button @click="${this.syncTorrents}">Sync Torrents</button>
                 </div>
-                <br>
-                <button @click=${this.reprocessGenres}>Reprocess all Genres</button>
                 ${loggedInUser().isAdmin ? html`<section class="settings-users">
                     <h2>Users</h2>
                     <p class="hint">Profiles with an age limit only see movies and series rated for their age (nothing

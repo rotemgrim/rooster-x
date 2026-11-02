@@ -373,14 +373,6 @@ func (w *Walker) FullSweep() {
 	// remove deleted files from db
 	w.removeAllDeletedMediaFiles()
 
-	// generate genres
-	_, err := w.server.ReprocessGenres()
-	if err != nil {
-		log.Println("Error reprocessing genres", err)
-	} else {
-		log.Println("Genres reprocessed")
-	}
-
 	// Refresh materialised feed snapshots so the next GetMedia request hits
 	// fresh aggregates without paying the GROUP BY cost on the read path.
 	// Must run BEFORE the reload broadcast so the browser re-fetches against
