@@ -86,6 +86,7 @@ func progressHandler(w http.ResponseWriter, r *http.Request) {
 	log.Printf("[mpv-progress] %s%s percent=%.1f%% pos=%.1fs/%.1fs paused=%v title=%q",
 		p.Reason, idPart, p.Percent, p.TimePos, p.Duration, p.Paused, titlePart)
 
+	streams.mpvProgress(p.RoosterID, p)
 	if userID, roosterID, ok := parseMpvTag(p.RoosterID); ok && db.DB != nil {
 		finished := p.EOF || p.Percent >= FinishedThreshold
 		err := db.UpsertWatchProgress(db.DB, db.WatchProgress{

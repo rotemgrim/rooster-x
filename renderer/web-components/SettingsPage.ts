@@ -4,6 +4,7 @@ import {customElement, property} from "lit/decorators.js";
 import {RoosterX} from "./RoosterX";
 import {IpcService} from "../services/ipc.service";
 import "./UserProfiles";
+import "./ActiveStreams";
 import {loggedInUser} from "../common/session";
 
 @customElement("settings-page")
@@ -44,6 +45,10 @@ export class SettingsPage extends LitElement {
                     </div>
                 </section>
                 ${loggedInUser().isAdmin ? html`<section class="ghost-card settings-card">
+                    <h2>Streaming</h2>
+                    <active-streams></active-streams>
+                </section>
+                <section class="ghost-card settings-card">
                     <h2>Users</h2>
                     <p class="hint">Profiles with an age limit only see movies and series rated for their age (nothing
                         unrated) and have no Downloads.</p>

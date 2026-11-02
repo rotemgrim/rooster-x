@@ -475,8 +475,10 @@ func (s *Server) OpenInMPV(c *websocket.Conn, req PayloadRequest) {
 	// toggle it off in-player with the T key.
 	args := []string{"--ontop"}
 	// Optional: a movie or episode ("movie-1202") to track progress for and resume.
+	tag := ""
 	if roosterID, _ := data["id"].(string); roosterID != "" {
 		args = append(args, mpvProgressArgs(req.User.ID, roosterID)...)
+		tag = mpvTag(req.User.ID, roosterID)
 	}
 
 	args = append(args, url)
@@ -490,6 +492,7 @@ func (s *Server) OpenInMPV(c *websocket.Conn, req PayloadRequest) {
 		transmitPromiseReject(c, req, fmt.Sprintf("could not open mpv: %s", err))
 		return
 	}
+	trackMpv(req.User, url, tag, cmd.Process.Pid, cmd.Wait)
 	transmitPromiseResponse(c, req, "Opening in MPV")
 }
 

@@ -23,6 +23,24 @@ export interface IWatchProgress {
     updatedAt: number;
 }
 
+/** Something the server streams right now (server/streams.go). */
+export interface IStream {
+    kind: "file" | "torrent" | "live" | "mpv";
+    title: string;
+    /** The address the stream goes to, or "this computer". */
+    device: string;
+    /** The profile watching, when known (only mpv players: stream URLs carry no login). */
+    user?: string;
+    started: string;
+    bytesSent: number;
+    /** Bytes per second over the last few seconds. */
+    rate: number;
+    /** mpv only, in seconds. */
+    position?: number;
+    duration?: number;
+    paused?: boolean;
+}
+
 /** A TMDB title a torrent can be linked to. */
 export interface ITitleChoice {
     tmdbId: number;
@@ -69,6 +87,10 @@ export class IpcService {
     /** id is the movie or episode ("movie-1202") to track progress for and resume. */
     public static openInMPV(url: string, id?: string): Promise<string> {
         return promiseIpc.send("open-in-mpv", {url, id});
+    }
+
+    public static getStreams(): Promise<IStream[]> {
+        return promiseIpc.send("get-streams");
     }
 
     public static getWatchProgress(kind: "movie" | "episode", id: number): Promise<IWatchProgress | null> {

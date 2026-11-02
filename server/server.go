@@ -116,15 +116,15 @@ func (s *Server) Start() {
 		http.Handle("/icons/", http.StripPrefix("/icons/", iconsFS))
 
 		http.HandleFunc("/ws", s.wsHandler)
-		http.HandleFunc("/stream/", streamProxyHandler)
-		http.HandleFunc("/stream-ts/", streamRemoteHandler)
+		http.HandleFunc("/stream/", trackStream(streamLive, liveStreamTarget, streamProxyHandler))
+		http.HandleFunc("/stream-ts/", trackStream(streamLive, liveStreamTarget, streamRemoteHandler))
 		http.HandleFunc("/api/progress", progressHandler)
 		// Serve local MediaFile bytes over HTTP (with Range support) so a
 		// phone on the LAN can hand the URL to VLC / Infuse / nPlayer.
-		http.HandleFunc("/file/", mediaFileHandler)
+		http.HandleFunc("/file/", trackStream(streamFile, fileStreamTarget, mediaFileHandler))
 		http.HandleFunc("/roosterx.crt", certDownloadHandler)
 		// Stream files from the embedded torrent engine while they download.
-		http.HandleFunc("/engine/stream/", engine.StreamHandler("/engine/stream/"))
+		http.HandleFunc("/engine/stream/", trackStream(streamTorrent, torrentStreamTarget, engine.StreamHandler("/engine/stream/")))
 	}()
 
 	//go func() {

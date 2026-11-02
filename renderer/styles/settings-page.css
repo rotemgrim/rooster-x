@@ -51,6 +51,40 @@
     margin-bottom: 0;
   }
 
+  /* ActiveStreams: one row per stream, its details under the title */
+  & .active-streams {
+    list-style: none;
+    & li {
+      display: flex;
+      align-items: center;
+      gap: 0.8em;
+      padding: 0.6em 0;
+      & + li {
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      & .material-icons {
+        color: #9a9a9a;
+      }
+    }
+    & .stream-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    & .stream-title {
+      color: white;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    & .hint {
+      margin: 0.2em 0 0;
+    }
+  }
+  & active-streams .error {
+    color: #ff6b5e;
+  }
+
   /* the page's font for its buttons and the profiles list's */
   & button {
     font: inherit;

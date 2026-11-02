@@ -41,6 +41,7 @@ func (s *Server) SetRoutes() {
 	s.onTitle("get-meta-data-by-file-id", titleOfFile, s.GetMetaDataByFileId)
 	s.onTitle("get-meta-data", titleField("id"), s.GetMetaDataById)
 	s.on("get-all-genres", s.GetAllGenres)
+	s.onAdmin("get-streams", s.GetStreams)
 
 	s.on("get-trailer", s.GetTrailer)
 	s.on("get-imdb-rating", s.GetImdbRating)
