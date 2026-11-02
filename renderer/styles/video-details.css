@@ -58,7 +58,6 @@ video-details {
 
   & .aside {
     z-index: 2;
-    float: left;
     margin-right: var(--top-bar-height);
     height: 100%;
     max-width: var(--poster-width);
@@ -166,24 +165,36 @@ video-details {
     }
   }
   & .main-details {
-    float: left;
     padding-left: calc(300px + var(--top-bar-height));
     padding-bottom: 15em;
+    /* a flex item won't shrink below its content's width by default, so a long
+       torrent name, which never wraps, would widen the page into a side scroll */
+    min-width: 0;
     &:focus {
       outline: none;
     }
 
+    /* the trailer drops under the text when both don't fit side by side */
     & .header {
       display: flex;
+      flex-wrap: wrap;
+      column-gap: 2rem;
       padding-bottom: 2rem;
-      & > div:first-child {
-        padding-right: 2rem;
+      & .left {
+        flex: 1 1 20em;
+        min-width: 0;
       }
       & .trailer {
         padding-top: 1rem;
         display: flex;
         flex-direction: column;
         align-items: flex-end;
+        & iframe {
+          width: 560px;
+          max-width: 100%;
+          height: auto;
+          aspect-ratio: 16 / 9;
+        }
         & i {
           color: #601212;
           cursor: pointer;
@@ -195,6 +206,7 @@ video-details {
     font-size: 6em;
     font-family: var(--title-font-family);
     padding-bottom: 0.1em;
+    overflow-wrap: break-word;
     user-select: text;
     cursor: text;
   }
@@ -244,6 +256,7 @@ video-details {
 
     & .network-field {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 0.5em;
     }

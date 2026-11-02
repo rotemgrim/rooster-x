@@ -716,8 +716,6 @@ export class VideoDetails extends LitElement {
                             >${this.video.trailer
                                 ? html`
                                       <iframe
-                                          width="560"
-                                          height="315"
                                           src="${this.video.trailer.replace(
                                               ".com/watch?v=",
                                               ".com/embed/",

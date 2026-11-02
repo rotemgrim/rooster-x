@@ -364,7 +364,6 @@
     /* poster on the left, rating and actions on the right */
     & .aside {
       position: static;
-      float: none;
       width: auto;
       max-width: none;
       height: auto;
@@ -435,24 +434,15 @@
     }
 
     & .main-details {
-      float: none;
       padding: 1.5em 0 0;
 
       & .header {
-        flex-direction: column;
         padding-bottom: 1rem;
-        & > div:first-child {
-          padding-right: 0;
-        }
+        /* always on its own row, so the refresh icon of a missing trailer sits
+           under the text rather than beside it */
         & .trailer {
-          align-items: stretch;
-          & iframe {
-            width: 100%;
-            height: auto;
-            aspect-ratio: 16 / 9;
-          }
+          flex-basis: 100%;
           & i {
-            align-self: flex-end;
             padding: 8px;
           }
         }
