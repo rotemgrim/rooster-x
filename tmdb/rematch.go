@@ -9,8 +9,7 @@ import (
 	"log"
 	"strings"
 
-	"github.com/volatiletech/null/v8"
-	"github.com/volatiletech/sqlboiler/v4/boil"
+	ptn "github.com/middelink/go-parse-torrent-name"
 	"github.com/volatiletech/sqlboiler/v4/queries/qm"
 )
 
@@ -93,21 +92,12 @@ func RematchTorrent(torrentId, chosen int64) (title string, moved int, err error
 // relink matches a torrent again, without the title exclude or to the title
 // chosen (TMDB ids, 0 for none). When it cannot, the torrent keeps its links.
 func relink(file *m.TorrentFile, exclude, chosen int64) error {
-	oldMetaId, oldEpisodeId := file.MetaDataId, file.EpisodeId
-	oldStatus, oldScanError := file.Status, file.ScanError
-
-	// matching only searches TMDB for torrents that have no title
-	file.MetaDataId, file.EpisodeId = null.Int64{}, null.Int64{}
-	err := matchTorrent(file, enrichmentClient, func(string) {}, 1, 1, exclude, true, chosen)
-	if err != nil {
-		// matching saved its error on the torrent, so give it its old links back
-		file.MetaDataId, file.EpisodeId = oldMetaId, oldEpisodeId
-		file.Status, file.ScanError = oldStatus, oldScanError
-		if _, uerr := file.Update(context.Background(), db.DB, boil.Infer()); uerr != nil {
-			log.Printf("could not restore torrent %d: %v", file.ID.Int64, uerr)
-		}
+	// the chosen title, or a search for another title than exclude; the IMDb id
+	// the torrent came with is left out, as it may be what led to the wrong one
+	find := func(tor ptn.TorrentInfo) (*m.MetaDatum, []string, error) {
+		return getMediaByTMDBID(enrichmentClient, tor, chosen, exclude)
 	}
-	return err
+	return linkTorrent(file, enrichmentClient, find, func(string) {})
 }
 
 // TitleChoice is a TMDB title a torrent can be linked to.

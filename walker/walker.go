@@ -322,19 +322,15 @@ func (w *Walker) Sweep(paths []string) (changed bool) {
 
 	ctx := context.Background()
 	// get all missing metadata for files and query TMDB
-	filesWithoutMetaData, err := m.MediaFiles(qm.Where(`metaDataId IS NULL`)).All(ctx, db.DB)
+	filesWithoutMetaData, err := m.MediaFiles(gtmdb.NeedsMatch).All(ctx, db.DB)
 	if err != nil {
 		w.releaseLock("No files without metadata found, skipping net search")
 		return changed
 	}
 
-	tmdbClient := w.tmdbClient
-	totalFiles := len(filesWithoutMetaData)
 	for i, file := range filesWithoutMetaData {
-		gtmdb.GetMetaDataAndSaveToDB(file, tmdbClient, w.server, i, totalFiles)
-	}
-	if totalFiles > 0 {
-		if remaining, err := m.MediaFiles(qm.Where(`metaDataId IS NULL`)).Count(ctx, db.DB); err == nil && remaining < int64(totalFiles) {
+		say := gtmdb.SweepProgress(w.server.BroadcastMessage, i, len(filesWithoutMetaData))
+		if gtmdb.MatchMediaFile(file, w.tmdbClient, say) == nil {
 			changed = true
 		}
 	}

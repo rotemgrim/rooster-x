@@ -17,7 +17,6 @@ import (
 	ptn "github.com/middelink/go-parse-torrent-name"
 	"github.com/volatiletech/null/v8"
 	"github.com/volatiletech/sqlboiler/v4/boil"
-	"github.com/volatiletech/sqlboiler/v4/queries/qm"
 )
 
 type TorrentFetcher struct {
@@ -40,16 +39,15 @@ func (tf *TorrentFetcher) FullSweep() {
 func (tf *TorrentFetcher) GetMetaDataFromInternet() {
 	ctx := context.Background()
 	// get all missing metadata for files and query TMDB
-	torrentsWithoutMetaData, err := m.TorrentFiles(qm.Where(`metaDataId IS NULL`)).All(ctx, db.DB)
+	torrentsWithoutMetaData, err := m.TorrentFiles(gtmdb.NeedsMatch).All(ctx, db.DB)
 	if err != nil {
 		log.Println("no torrents without metadata found, skipping")
 		return
 	}
 
-	tmdbClient := tf.tmdbClient
-	totalFiles := len(torrentsWithoutMetaData)
 	for i, file := range torrentsWithoutMetaData {
-		gtmdb.GetMetaDataAndSaveToDB2(file, tmdbClient, tf.server, i, totalFiles)
+		say := gtmdb.SweepProgress(tf.server.BroadcastMessage, i, len(torrentsWithoutMetaData))
+		gtmdb.MatchTorrent(file, tf.tmdbClient, say)
 	}
 }
 

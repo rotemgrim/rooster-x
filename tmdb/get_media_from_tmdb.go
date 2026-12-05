@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"go-poc/db"
 	m "go-poc/models"
-	"go-poc/ptnutil"
-	"go-poc/server"
 	"log"
 	"strconv"
 	"strings"
@@ -15,10 +13,8 @@ import (
 	"time"
 
 	tmdb "github.com/cyruzin/golang-tmdb"
-	"github.com/davecgh/go-spew/spew"
 	ptn "github.com/middelink/go-parse-torrent-name"
 	"github.com/volatiletech/null/v8"
-	"github.com/volatiletech/sqlboiler/v4/boil"
 	"github.com/volatiletech/sqlboiler/v4/queries/qm"
 )
 
@@ -182,7 +178,7 @@ func searchSeriesTMDBID(tmdbClient *tmdb.Client, tor ptn.TorrentInfo, exclude in
 		return 0, err
 	}
 	if id == 0 {
-		return 0, fmt.Errorf("no series found for %s", tor.Title)
+		return 0, noMatchError{fmt.Errorf("no series found for %s", tor.Title)}
 	}
 	return id, nil
 }
@@ -340,7 +336,7 @@ func searchMovieTMDBID(tmdbClient *tmdb.Client, tor ptn.TorrentInfo, exclude int
 		return 0, err
 	}
 	if id == 0 {
-		return 0, fmt.Errorf("no movie found for %s", tor.Title)
+		return 0, noMatchError{fmt.Errorf("no movie found for %s", tor.Title)}
 	}
 	return id, nil
 }
@@ -511,239 +507,4 @@ func getMovieMetaDataByID(tmdbClient *tmdb.Client, tor ptn.TorrentInfo, tmdbID i
 
 	log.Printf("Successfully created metadata for: %s", tor.Title)
 	return newMd, genresArr, nil
-}
-
-//type MediaEntry interface {
-//	m.MediaFile | m.TorrentFile
-//	UpdateG(ctx context.Context, columns boil.Columns) (int64, error)
-//}
-
-//func HandleMetaDataGettingErr(file m.MediaFile, err error) bool {
-//	if err != nil {
-//		log.Println("handle metadata error:", err)
-//		// update file row in db
-//		file.MetaDataId = null.Int64From(0)
-//		file.Status = null.StringFrom("error")
-//		file.ScanError = null.StringFrom(err.Error())
-//		_, _ = file.UpdateG(context.Background(), boil.Infer())
-//		return true
-//	} else {
-//		return false
-//	}
-//}
-//
-//func HandleMetaDataGettingErr2(file m.TorrentFile, err error) bool {
-//	if err != nil {
-//		log.Println("handle metadata error:", err)
-//		// update file row in db
-//		file.MetaDataId = null.Int64From(0)
-//		file.Status = null.StringFrom("error")
-//		file.ScanError = null.StringFrom(err.Error())
-//		_, _ = file.UpdateG(context.Background(), boil.Infer())
-//		return true
-//	} else {
-//		return false
-//	}
-//}
-
-func HandleMetaDataGettingErr(file interface{}, err error) bool {
-	if err != nil {
-		log.Println("handle metadata error:", err)
-		// update file row in db
-		ctx := context.Background()
-		switch f := file.(type) {
-		case m.MediaFile:
-			f.MetaDataId = null.Int64From(0)
-			f.Status = null.StringFrom("error")
-			f.ScanError = null.StringFrom(err.Error())
-			_, _ = f.Update(ctx, db.DB, boil.Infer())
-		case m.TorrentFile:
-			f.MetaDataId = null.Int64From(0)
-			f.Status = null.StringFrom("error")
-			f.ScanError = null.StringFrom(err.Error())
-			_, _ = f.Update(ctx, db.DB, boil.Infer())
-		default:
-			log.Println("unsupported file type", file)
-			spew.Dump(file)
-			return false
-		}
-		return true
-	}
-	return false
-}
-
-func GetMetaDataAndSaveToDB(file *m.MediaFile, tmdbClient *tmdb.Client, s *server.Server, i int, totalFiles int) {
-	ctx := context.Background()
-	tor, err := ptnutil.SafeParse(file.Raw.String)
-	if HandleMetaDataGettingErr(*file, err) {
-		return
-	}
-
-	// try getting metadata from DB
-	md := &m.MetaDatum{}
-	if file.MetaDataId.Valid && !file.MetaDataId.IsZero() {
-		md, err = m.MetaData(qm.Where("id = ?", file.MetaDataId.Int64)).One(ctx, db.DB)
-		if HandleMetaDataGettingErr(*file, err) {
-			return
-		}
-	} else {
-		s.BroadcastMessage(fmt.Sprintf("Getting TMDB data [%d/%d] for %s", i, totalFiles, tor.Title))
-		newMd, genres, err := GetMediaFromTMDB(tmdbClient, *tor)
-		if HandleMetaDataGettingErr(*file, err) {
-			return
-		}
-
-		// check if newMd is already saved
-		if !newMd.ID.Valid {
-			// save the metadata to the db
-			log.Println("inserting metadata to DB")
-			err = newMd.Insert(ctx, db.DB, boil.Infer())
-			if HandleMetaDataGettingErr(*file, err) {
-				return
-			}
-
-			// Save genres in many-to-many table
-			if len(genres) > 0 {
-				if err := db.SaveGenresForMetaData(newMd.ID.Int64, genres); err != nil {
-					log.Printf("Warning: Could not save genres for metadata %d: %v", newMd.ID.Int64, err)
-				}
-			}
-		}
-		md = newMd
-	}
-
-	// if it's a series get the episode
-	if md.Series.Valid && md.Series.Bool {
-
-		// try getting episode from DB
-		log.Println("Getting episode metadata")
-		msg := fmt.Sprintf("Getting TMDB data [%d/%d] for %s S%dE%d", i, totalFiles, md.Title.String, tor.Season,
-			tor.Episode)
-		s.BroadcastMessage(msg)
-		epMd, err := GetEpisodeFromTMDB(tmdbClient, *tor, md)
-		if HandleMetaDataGettingErr(*file, err) {
-			return
-		}
-
-		if !epMd.ID.Valid {
-			// save the episode metadata to the db
-			log.Println("inserting episode to DB")
-			err = epMd.Insert(ctx, db.DB, boil.Infer())
-			if HandleMetaDataGettingErr(*file, err) {
-				return
-			}
-
-			// update the user metadata for all users
-			_, _ = m.UserMetaData(
-				qm.Where("metaDataId = ?", md.ID),
-			).UpdateAll(ctx, db.DB, m.M{"isWatched": false})
-		}
-
-		file.EpisodeId = epMd.ID
-	}
-
-	// update file foreignKey in db row
-	file.MetaDataId = md.ID
-	file.Status = null.StringFrom("scanned")
-	_, _ = file.Update(ctx, db.DB, boil.Infer())
-}
-
-func GetMetaDataAndSaveToDB2(file *m.TorrentFile, tmdbClient *tmdb.Client, s *server.Server, i int, totalFiles int) {
-	_ = matchTorrent(file, tmdbClient, s.BroadcastMessage, i, totalFiles, 0, false, 0)
-}
-
-// matchTorrent finds the TMDB title (and episode) of a torrent and links the
-// torrent to them. When it fails, it returns the error, which is also saved on
-// the torrent. A title that is known not to be the one (exclude, its TMDB id) is
-// not matched, and ignoreImdb leaves out the IMDb id the torrent came with, which
-// may be what led to the wrong title. A chosen title (chosen, its TMDB id) is
-// matched without searching.
-func matchTorrent(file *m.TorrentFile, tmdbClient *tmdb.Client, say func(string), i int, totalFiles int, exclude int64, ignoreImdb bool, chosen int64) error {
-	ctx := context.Background()
-	tor, err := ptnutil.SafeParse(file.Raw.String)
-	if HandleMetaDataGettingErr(*file, err) {
-		return err
-	}
-
-	// try getting metadata from DB
-	md := &m.MetaDatum{}
-	var genres []string
-	if file.MetaDataId.Valid && !file.MetaDataId.IsZero() {
-		md, err = m.MetaData(qm.Where("id = ?", file.MetaDataId.Int64)).One(ctx, db.DB)
-		if HandleMetaDataGettingErr(*file, err) {
-			return err
-		}
-	} else {
-		say(fmt.Sprintf("Getting TMDB data [%d/%d] for %s", i, totalFiles, tor.Title))
-		// imdbId comes from apibay; the sqlboiler model predates the column
-		var imdbId null.String
-		if !ignoreImdb {
-			_ = db.DB.QueryRow(`SELECT imdbId FROM torrentFile WHERE id = ?`, file.ID).Scan(&imdbId)
-		}
-		if chosen != 0 {
-			md, genres, err = getMediaByTMDBID(tmdbClient, *tor, chosen, 0)
-		} else {
-			md, genres, err = GetMediaFromTMDBWithImdb(tmdbClient, *tor, imdbId.String, exclude)
-		}
-		if HandleMetaDataGettingErr(*file, err) {
-			return err
-		}
-	}
-
-	// if it's a series get the episode, before saving a new series, so that an
-	// episode TMDB does not know leaves no series without episodes behind
-	var epMd *m.Episode
-	if md.Series.Valid && md.Series.Bool {
-		msg := fmt.Sprintf("Getting TMDB data [%d/%d] for %s S%dE%d", i, totalFiles, md.Title.String, tor.Season,
-			tor.Episode)
-		say(msg)
-		epMd, err = GetEpisodeFromTMDB(tmdbClient, *tor, md)
-		if HandleMetaDataGettingErr(*file, err) {
-			return err
-		}
-	}
-
-	// check if md is already saved
-	if !md.ID.Valid {
-		// save the metadata to the db
-		log.Printf("inserting metadata to DB: %s\n", md.Title.String)
-		err = md.Insert(ctx, db.DB, boil.Infer())
-		if HandleMetaDataGettingErr(*file, err) {
-			return err
-		}
-
-		// Save genres in many-to-many table
-		if len(genres) > 0 {
-			if err := db.SaveGenresForMetaData(md.ID.Int64, genres); err != nil {
-				log.Printf("Warning: Could not save genres for metadata %d: %v", md.ID.Int64, err)
-			}
-		}
-	}
-
-	if epMd != nil {
-		if !epMd.ID.Valid {
-			// save the episode metadata to the db
-			log.Printf("inserting episode to DB: %s S%dE%d\n", md.Title.String, tor.Season, tor.Episode)
-			epMd.MetaDataId = md.ID
-			err = epMd.Insert(ctx, db.DB, boil.Infer())
-			if HandleMetaDataGettingErr(*file, err) {
-				return err
-			}
-
-			log.Printf("updating user metadata for %s\n", md.Title.String)
-
-			// update the user metadata for all users
-			_, _ = m.UserMetaData(
-				qm.Where("metaDataId = ?", md.ID),
-			).UpdateAll(ctx, db.DB, m.M{"isWatched": false})
-		}
-
-		file.EpisodeId = epMd.ID
-	}
-
-	// update file foreignKey in db row
-	file.MetaDataId = md.ID
-	file.Status = null.StringFrom("scanned")
-	_, err = file.Update(ctx, db.DB, boil.Infer())
-	return err
 }
