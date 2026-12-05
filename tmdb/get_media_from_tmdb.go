@@ -222,7 +222,8 @@ func buildSeriesMetaData(tmdbDetails *tmdb.TVDetails) (*m.MetaDatum, []string, e
 	for _, genre := range tmdbDetails.Genres {
 		genresArr = append(genresArr, genre.Name)
 	}
-	newMd.ImdbId = null.StringFrom(tmdbDetails.TVExternalIDs.IMDbID)
+	// NULL, not "": imdbId is unique, and many titles have none
+	newMd.ImdbId = null.NewString(tmdbDetails.TVExternalIDs.IMDbID, tmdbDetails.TVExternalIDs.IMDbID != "")
 	newMd.TMDBID = null.Int64From(tmdbDetails.ID)
 	newMd.Series = null.BoolFrom(true)
 
@@ -407,7 +408,7 @@ func getMovieMetaDataByID(tmdbClient *tmdb.Client, tor ptn.TorrentInfo, tmdbID i
 	}
 
 	log.Printf("Setting IDs...")
-	newMd.ImdbId = null.StringFrom(tmdbDetails.IMDbID)
+	newMd.ImdbId = null.NewString(tmdbDetails.IMDbID, tmdbDetails.IMDbID != "")
 	newMd.TMDBID = null.Int64From(tmdbDetails.ID)
 	newMd.Series = null.BoolFrom(false)
 

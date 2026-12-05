@@ -85,6 +85,10 @@ func createTablesIfNotExist(db *sql.DB) {
 	if err := MigrateLongEpisodes(db); err != nil {
 		log.Printf("Warning: long episodes migration failed: %v", err)
 	}
+
+	if err := MigrateEmptyImdbIdToNull(db); err != nil {
+		log.Printf("Warning: empty IMDb id migration failed: %v", err)
+	}
 }
 
 func createMetaDataTable(db *sql.DB) {
