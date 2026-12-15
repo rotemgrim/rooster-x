@@ -69,27 +69,29 @@ body.no-scroll {
 }
 
 library-grid {
-  display: block;
-}
-
-.videos-scroll {
   overflow-y: auto;
+  /* keeps the rows' width the same whether or not the cards overflow */
+  scrollbar-gutter: stable;
+  /* rows come and go around the ones on screen; the browser must not scroll to make up for it */
+  overflow-anchor: none;
   overflow-x: hidden;
   display: block;
   height: calc(100dvh - var(--top-bar-height));
+  /* its headers and back-to-top button stack among themselves, under whatever opens over the page */
+  isolation: isolate;
+}
+/* a card's own dialog covers the whole page */
+library-grid:has(.modal-backdrop, .atl-backdrop) {
+  isolation: auto;
 }
 
 .videos {
   position: relative;
-  height: calc(100dvh - var(--top-bar-height));
-  overflow-x: auto;
+  /* LibraryGrid sets the width, so that a row wraps after as many cards as it counts on */
+  margin: 0 auto;
+  /* the app focuses it so that the keyboard scrolls the cards; only a card shows its focus */
+  outline: none;
   user-select: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--card-gap, 1.4rem);
-  padding: var(--card-gap, 1.4rem) 0;
   box-sizing: border-box;
 
   & .group-header {
@@ -98,29 +100,19 @@ library-grid {
     bottom: 0;
     color: white;
     font-size: 2em;
-    margin: 0;
+    margin: 0 auto;
     background: #0d0d0d;
     padding: 0.1em;
     border-radius: 0.3em;
-    align-self: center;
-    display: inline-flex;
+    display: flex;
+    width: fit-content;
     justify-content: center;
+    align-items: center;
+    /* the virtual scroller places groups by this height */
+    height: var(--group-header-h);
+    box-sizing: border-box;
     min-width: 24rem;
 
-    & .mini {
-      display: none;
-    }
-    & .maxi {
-      display: block;
-    }
-    &.open {
-      & .mini {
-        display: block;
-      }
-      & .maxi {
-        display: none;
-      }
-    }
     & a {
       color: white;
       text-decoration: none;
@@ -128,40 +120,20 @@ library-grid {
     }
   }
 
-  & .top-layer {
-    z-index: 1000 !important;
-  }
-
   & .group {
     position: relative;
-    display: content;
+    display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-content: flex-start;
     justify-content: center;
-    flex-direction: column;
-    width: 100%;
-
-    & .group-videos {
-      display: none;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: var(--card-gap, 1.4rem);
-      flex-direction: row;
-      width: 100%;
-    }
-
-    &.open {
-      & .group-videos {
-        display: flex;
-      }
-    }
+    gap: var(--card-gap);
+    box-sizing: border-box;
   }
 }
 
+/* it would show through behind the title of the open details */
 body.no-scroll .videos .group-header {
   opacity: 0;
-  pointer-events: none;
 }
 
 video-card {
@@ -184,8 +156,8 @@ video-card {
 }
 
 .video {
-  width: var(--card-w, 224px);
-  height: var(--card-h, 314px);
+  width: var(--card-w);
+  height: var(--card-h);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -215,8 +187,8 @@ video-card {
     }
 
     & img {
-      width: var(--card-w, 224px);
-      height: var(--card-h, 314px);
+      width: var(--card-w);
+      height: var(--card-h);
       z-index: -1;
     }
   }
@@ -288,11 +260,6 @@ img:after {
   background: #00000069;
   color: white;
 }
-/* the details overlay (body.no-scroll) covers the grid, so the button would float over it. */
-body.no-scroll .goTop {
-  display: none;
-}
-
 [hidden] {
   display: none !important;
 }

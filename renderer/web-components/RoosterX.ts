@@ -14,12 +14,11 @@ import "./VideoDetails";
 import {type IFeedItem} from "../common/models/IFeedItem";
 import {type IMetaDataExtended} from "../common/models/IMetaDataExtended";
 import {type LibraryGrid} from "./LibraryGrid";
-import {applyCardLayout} from "../common/layout";
 import {
     arrangeLibrary,
     DEFAULT_FILTERS,
     DEFAULT_ORDER,
-    type Library,
+    type LibraryGroup,
     type LibraryQuery,
     loadPrefs,
     type MediaType,
@@ -68,7 +67,7 @@ export class RoosterX extends LitElement {
         order: DEFAULT_ORDER,
     };
     // The grid's cards: query applied to items, rebuilt whenever either changes.
-    private library: Library = [];
+    private library: LibraryGroup[] = [];
     // The item whose details are open, from the route; rebuilt with it.
     private openItem: IMetaDataExtended | null = null;
     // The item the last openCard() was given, used while its full record loads.
@@ -108,8 +107,6 @@ export class RoosterX extends LitElement {
 
     connectedCallback() {
         super.connectedCallback();
-        applyCardLayout();
-        window.addEventListener("resize", this.onResize);
         window.addEventListener("popstate", this.onPopState);
         document.addEventListener("click", this.onDocumentClick);
         this.unsubscribeMessages = promiseIpc.onMessage(msg => this.showServerMessage(msg));
@@ -120,7 +117,6 @@ export class RoosterX extends LitElement {
 
     disconnectedCallback() {
         super.disconnectedCallback();
-        window.removeEventListener("resize", this.onResize);
         window.removeEventListener("popstate", this.onPopState);
         document.removeEventListener("click", this.onDocumentClick);
         this.unsubscribeMessages?.();
@@ -177,7 +173,7 @@ export class RoosterX extends LitElement {
 
     private switchView(from: View) {
         if (!PAGE_VIEWS.has(from)) {
-            this.scrollPositions.set(from, this.grid?.scrollPosition || 0);
+            this.scrollPositions.set(from, this.grid?.scrollTop || 0);
         }
         const view = this.view;
         RoosterX.saveLastView(view);
@@ -204,8 +200,16 @@ export class RoosterX extends LitElement {
      */
     private animateCard(fromId: number | undefined, toId: number | undefined, apply: () => void) {
         const grid = this.grid;
-        if (fromId === toId || !grid || !document.startViewTransition) {
+        const show = async () => {
             apply();
+            await this.updateComplete;
+            if (fromId && !toId) {
+                // not before the details are gone: while open they take the focus back
+                this.focusLibrary();
+            }
+        };
+        if (fromId === toId || !grid || !document.startViewTransition) {
+            show();
             return;
         }
         let transition: ViewTransition;
@@ -213,17 +217,14 @@ export class RoosterX extends LitElement {
             grid.markPoster(toId, true);
             transition = document.startViewTransition(async () => {
                 grid.markPoster(toId, false);
-                apply();
-                await this.updateComplete;
+                await show();
             });
         } else {
             transition = document.startViewTransition(async () => {
-                apply();
-                await this.updateComplete;
+                await show();
                 grid.markPoster(fromId!, true);
             });
             transition.finished.finally(() => grid.markPoster(fromId!, false));
-            this.focusLibrary();
         }
         // a skipped transition (e.g. in a hidden tab) rejects `ready`; the update still runs
         transition.ready.catch(() => {});
@@ -352,7 +353,7 @@ export class RoosterX extends LitElement {
 
     /** Re-fetches the current view's data, keeping the scroll position. */
     public reloadInPlace() {
-        const scrollTop = this.grid?.scrollPosition || 0;
+        const scrollTop = this.grid?.scrollTop || 0;
         this.streamMedia(() => this.scrollGridTo(scrollTop));
     }
 
@@ -360,7 +361,7 @@ export class RoosterX extends LitElement {
     private async scrollGridTo(y: number, behavior: ScrollBehavior = "auto") {
         await this.updateComplete;
         await this.grid?.updateComplete;
-        this.grid?.scrollToY(y, behavior);
+        this.grid?.scrollTo({top: y, behavior});
     }
 
     /** Moves keyboard focus to the library's cards. */
@@ -427,18 +428,6 @@ export class RoosterX extends LitElement {
         }, 3000);
     }
 
-    // Rotating a phone changes the poster size and how many fit in a row.
-    // Height-only resizes (a mobile address bar sliding away) change neither.
-    private layoutWidth = window.innerWidth;
-    private onResize = () => {
-        if (window.innerWidth === this.layoutWidth) {
-            return;
-        }
-        this.layoutWidth = window.innerWidth;
-        applyCardLayout();
-        this.grid?.relayout();
-    };
-
     // ---- Rendering -------------------------------------------------------
 
     private renderPage() {
@@ -453,8 +442,7 @@ export class RoosterX extends LitElement {
                     : html`<rooster-lists .rooster=${this}></rooster-lists>`;
             default:
                 return html`<library-grid .rooster=${this} .library=${this.library}
-                    .groupBy=${this.query.order.groupBy} .isTorrents=${this.query.isTorrents}
-                    .showDebug=${this.query.filters.showDebug} .loading=${this.isLoading}></library-grid>`;
+                    .showDebug=${this.query.filters.showDebug}></library-grid>`;
         }
     }
 

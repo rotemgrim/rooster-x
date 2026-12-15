@@ -1,62 +1,38 @@
-import {LitElement, html, PropertyValues} from "lit";
-import {customElement, property, query} from "lit/decorators.js";
+import {LitElement, html, nothing} from "lit";
+import {customElement, property} from "lit/decorators.js";
 import {repeat} from "lit/directives/repeat.js";
 import {styleMap} from "lit/directives/style-map.js";
-import {type IFeedItem} from "../common/models/IFeedItem";
-import {type GroupBy, type Library, groupTitle} from "../common/library";
-import {cardLayout} from "../common/layout";
+import {type LibraryGroup} from "../common/library";
+import {type CardLayout, cardLayout} from "../common/layout";
 import {type RoosterX} from "./RoosterX";
 import "./VideoCard";
 
-/** Where one group sits in the scrolled content. */
-type GroupBox = {name: string; startY: number; endY: number};
-
-// Cards rendered around the viewport in the flat view.
-const FLAT_WINDOW = 80;
-const FLAT_ROWS_ABOVE = 5;
+/** Where a group is in the scrolled content: from `startY` its header, from `rowsY` its rows of cards (none while collapsed). */
+type GroupBox = LibraryGroup & {rows: number; startY: number; rowsY: number; endY: number};
 
 /**
- * The library's cards, virtualized: only the cards (flat view) or groups
- * (grouped view) near the viewport are rendered, inside a container sized
- * for the whole library. Layout is recomputed before each render from the
- * scroll position, and a scroll re-renders.
+ * The library's cards, virtualized: only the rows near the viewport are
+ * rendered, inside a container sized for the whole library. Each render lays
+ * them out from the viewport's size and scroll position and publishes the card
+ * sizes to the CSS, and a scroll or resize re-renders.
  */
 @customElement("library-grid")
 export class LibraryGrid extends LitElement {
     @property({attribute: false}) public rooster: RoosterX;
-    @property({attribute: false}) public library: Library = [];
-    @property({attribute: false}) public groupBy: GroupBy = "none";
-    @property({type: Boolean}) public isTorrents = false;
+    @property({attribute: false}) public library: LibraryGroup[] = [];
     @property({type: Boolean}) public showDebug = false;
-    @property({type: Boolean}) public loading = false;
 
-    @query(".videos-scroll") private scroller?: HTMLElement;
+    /** Ids of the collapsed groups. */
+    private collapsed = new Set<string>();
+    private resizeObserver = new ResizeObserver(() => this.requestUpdate());
 
-    private isGroupExpanded = new Map<string, boolean>();
-    // Computed in willUpdate for the render that follows.
-    private contentHeight = 0;
-    private paddingTop = 0;
-    private flatOffset = 0;
-    private visibleGroups: GroupBox[] = [];
-
-    private scrollFrame = 0;
-    // Sticky group headers sitting over the top half of the screen go above the cards.
-    private headerObserver = new IntersectionObserver(
-        entries => entries.forEach(e => e.target.classList.toggle("top-layer", e.intersectionRatio > 0.5)),
-        {rootMargin: "0px 0px -200px 0px", threshold: 0.5},
-    );
+    constructor() {
+        super();
+        this.addEventListener("scroll", () => this.requestUpdate());
+    }
 
     public createRenderRoot() {
         return this;
-    }
-
-    /** How far the cards are scrolled, in px. */
-    get scrollPosition(): number {
-        return this.scroller?.scrollTop || 0;
-    }
-
-    public scrollToY(top: number, behavior: ScrollBehavior = "auto") {
-        this.scroller?.scrollTo({top, behavior});
     }
 
     public focusCards() {
@@ -72,148 +48,104 @@ export class LibraryGrid extends LitElement {
         this.querySelector(`video-card[data-id="${id}"] .poster img`)?.classList.toggle("video-poster-card-trans", on);
     }
 
-    /** Scrolls near a card of the flat view so that it renders. */
+    /** Scrolls to an item's card so that it renders; to the first one if the item is in several groups. */
     public scrollToItem(id: number) {
-        if (this.library instanceof Map) {
-            return;
-        }
-        const idx = this.library.findIndex(m => m.id === id);
-        if (idx >= 0) {
-            const layout = cardLayout();
-            this.scrollToY(Math.floor(idx / layout.perRow) * (layout.height + layout.gap));
+        const layout = cardLayout(this.clientWidth);
+        for (const {items, startY} of this.groupBoxes(layout)) {
+            const idx = items.findIndex(m => m.id === id);
+            if (idx >= 0) {
+                this.scrollTo({top: startY + Math.floor(idx / layout.perRow) * layout.rowHeight});
+                return;
+            }
         }
     }
 
-    /** Re-measures after the card size changed (window resize). */
-    public relayout() {
-        this.requestUpdate();
-    }
-
-    private onScroll = () => {
-        if (!this.scrollFrame) {
-            this.scrollFrame = requestAnimationFrame(() => {
-                this.scrollFrame = 0;
-                this.requestUpdate();
-            });
-        }
-    };
-
-    protected firstUpdated() {
-        this.scroller?.addEventListener("scroll", this.onScroll, {passive: true});
-        // the first layout ran before the viewport could be measured
-        this.requestUpdate();
+    connectedCallback() {
+        super.connectedCallback();
+        this.resizeObserver.observe(this);
     }
 
     disconnectedCallback() {
         super.disconnectedCallback();
-        this.scroller?.removeEventListener("scroll", this.onScroll);
-        cancelAnimationFrame(this.scrollFrame);
-        this.headerObserver.disconnect();
+        this.resizeObserver.disconnect();
     }
 
-    protected willUpdate(changed: PropertyValues<this>) {
-        if (changed.has("groupBy") && changed.get("groupBy") !== undefined) {
-            this.isGroupExpanded = new Map();
-        }
-        if (this.library instanceof Map) {
-            this.layoutGroups(this.library);
-        } else {
-            this.layoutFlat(this.library);
-        }
-    }
-
-    protected updated() {
-        this.querySelectorAll(".group-header").forEach(header => this.headerObserver.observe(header));
-    }
-
-    private layoutFlat(items: IFeedItem[]) {
-        const {perRow, height, gap} = cardLayout();
-        const rows = Math.ceil(items.length / perRow);
-        this.contentHeight = rows * height + gap * (rows - 1) + 2 * gap;
-        const rowHeight = this.contentHeight / rows;
-        const offset = (Math.floor(this.scrollPosition / rowHeight) - FLAT_ROWS_ABOVE) * perRow;
-        this.flatOffset = Math.max(0, offset);
-        this.paddingTop = offset > 0 ? (offset / perRow) * rowHeight : gap;
-    }
-
-    private layoutGroups(groups: Map<string, IFeedItem[]>) {
-        const {perRow, height, gap} = cardLayout();
-        const boxes: GroupBox[] = [];
+    /** Stacks the groups: each is a header, if it has a title, and its rows with a gap above and below each. */
+    private groupBoxes({perRow, rowHeight, gap, headerHeight}: CardLayout): GroupBox[] {
         let y = 0;
-        for (const [name, items] of groups) {
-            const rows = Math.ceil(items.length / perRow);
-            const itemsHeight = this.isExpanded(name) ? rows * height + (rows - 1) * gap : 0;
-            const groupHeight = itemsHeight - gap;
-            boxes.push({name, startY: Math.round(y), endY: Math.round(y + groupHeight)});
-            y += groupHeight;
-        }
-        this.contentHeight = y;
-
-        // render the groups within two screens of the viewport, plus one on each side
-        const viewport = this.scroller?.clientHeight || 0;
-        const from = Math.max(0, this.scrollPosition - viewport * 2);
-        const to = this.scrollPosition + viewport * 2;
-        const first = boxes.findIndex(b => b.startY <= to && b.endY >= from);
-        if (first < 0) {
-            this.visibleGroups = [];
-            this.paddingTop = gap;
-            return;
-        }
-        let last = first;
-        while (last + 1 < boxes.length && boxes[last + 1].startY <= to) {
-            last++;
-        }
-        this.visibleGroups = boxes.slice(Math.max(0, first - 1), last + 2);
-        this.paddingTop = this.visibleGroups[0].startY;
-    }
-
-    private isExpanded(name: string): boolean {
-        return this.isGroupExpanded.get(name) ?? true;
-    }
-
-    private toggleGroup(name: string) {
-        this.isGroupExpanded.set(name, !this.isExpanded(name));
-        this.requestUpdate();
-    }
-
-    private card(v: IFeedItem) {
-        return html`<video-card data-id=${v.id} .video=${v} .rooster=${this.rooster} .showDebug=${this.showDebug}></video-card>`;
-    }
-
-    private renderCards() {
-        const library = this.library;
-        if (!(library instanceof Map)) {
-            return library.slice(this.flatOffset, this.flatOffset + FLAT_WINDOW).map(v => this.card(v));
-        }
-        return this.visibleGroups.map((group, i) => {
-            const items = library.get(group.name) ?? [];
-            const open = this.isExpanded(group.name) ? "open" : "";
-            return html` <div class="group-header ${open}" style="z-index: ${library.size - 1 - i}">
-                    <div @click=${() => this.toggleGroup(group.name)} class="material-icons mini">keyboard_arrow_down</div>
-                    <div @click=${() => this.toggleGroup(group.name)} class="material-icons maxi">chevron_right</div>
-                    &nbsp;
-                    <a href="#${group.name}">${groupTitle(this.groupBy, group.name, items.length)}</a>
-                </div>
-                <div id="${group.name}" class="group ${open}">
-                    <div class="group-videos">
-                        ${repeat(items, v => "" + v.id + (this.isTorrents ? "-tor" : ""), v => this.card(v))}
-                    </div>
-                </div>`;
+        return this.library.map(group => {
+            const startY = y;
+            const rowsY = startY + (group.title === null ? 0 : headerHeight) + gap;
+            const rows = this.collapsed.has(group.id) ? 0 : Math.ceil(group.items.length / perRow);
+            y = rowsY + rows * rowHeight;
+            return {...group, rows, startY, rowsY, endY: y};
         });
     }
 
-    public render() {
-        return html`<div class="videos-scroll">
-            <div class="videos" tabindex="0" ?hidden=${this.loading}
-                style=${styleMap({
-                    height: `${this.contentHeight}px`,
-                    paddingTop: `${this.paddingTop}px`,
-                    overflow: "visible",
-                    alignContent: "flex-start",
-                })}>
-                ${this.renderCards()}
-                <button class="goTop" @click=${() => this.scrollToY(0, "smooth")}> arrow_circle_up </button>
+    private toggleGroup(id: string) {
+        if (!this.collapsed.delete(id)) {
+            this.collapsed.add(id);
+        }
+        this.requestUpdate();
+    }
+
+    private header({id, title}: GroupBox, zIndex: number) {
+        return html`<div class="group-header" style="z-index: ${zIndex}">
+            <div @click=${() => this.toggleGroup(id)} class="material-icons">
+                ${this.collapsed.has(id) ? "chevron_right" : "keyboard_arrow_down"}
             </div>
+            &nbsp;
+            <a href="#${id}">${title}</a>
+        </div>`;
+    }
+
+    /** The group's rows between `from` and `to`, in a box sized for all of them. */
+    private rows({id, items, rows, rowsY}: GroupBox, from: number, to: number, {perRow, rowHeight, gap}: CardLayout) {
+        const rowAt = (y: number) => Math.max(0, Math.min(rows, (y - rowsY) / rowHeight));
+        const first = Math.floor(rowAt(from));
+        const end = Math.ceil(rowAt(to));
+        return html`<div id=${id} class="group"
+            style=${styleMap({height: `${gap + rows * rowHeight}px`, paddingTop: `${gap + first * rowHeight}px`})}>
+            ${repeat(
+                items.slice(first * perRow, end * perRow),
+                // keyed, so that scrolling adds and removes cards instead of refilling every card in place
+                v => v.id,
+                v => html`<video-card data-id=${v.id} .video=${v} .rooster=${this.rooster} .showDebug=${this.showDebug}></video-card>`,
+            )}
+        </div>`;
+    }
+
+    public render() {
+        const layout = cardLayout(this.clientWidth);
+        const boxes = this.groupBoxes(layout);
+        const contentHeight = boxes.at(-1)?.endY ?? 0;
+
+        // if the content just got shorter, the browser is about to scroll up to its end
+        const top = Math.min(this.scrollTop, contentHeight - this.clientHeight);
+        // render a screen above and below the viewport too
+        const from = top - this.clientHeight;
+        const to = top + 2 * this.clientHeight;
+        // the groups next to one in range too: their headers stick to the edges of the screen
+        const visible = boxes.filter((b, i) => (boxes[i - 1] ?? b).startY <= to && (boxes[i + 1] ?? b).endY >= from);
+        // of the headers stuck to the top the last one shows, of those stuck to the bottom the first
+        const middle = top + this.clientHeight / 2;
+        const zIndex = (b: GroupBox, i: number) => (b.startY < middle ? i + 1 : visible.length - i);
+
+        return html`<div class="videos" tabindex="0"
+            style=${styleMap({
+                // the CSS sizes the cards and headers by the layout that placed them
+                "--card-w": `${layout.width}px`,
+                "--card-h": `${layout.height}px`,
+                "--card-gap": `${layout.gap}px`,
+                "--group-header-h": `${layout.headerHeight}px`,
+                width: `${layout.rowWidth}px`,
+                height: `${contentHeight}px`,
+                paddingTop: `${visible[0]?.startY ?? 0}px`,
+            })}>
+            ${repeat(visible, b => b.id, (b, i) => html`
+                ${b.title === null ? nothing : this.header(b, zIndex(b, i))}
+                ${this.rows(b, from, to, layout)}`)}
+            <button class="goTop" @click=${() => this.scrollTo({top: 0, behavior: "smooth"})}> arrow_circle_up </button>
         </div>`;
     }
 }

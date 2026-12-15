@@ -37,8 +37,13 @@ export interface LibraryQuery {
     order: OrderConfig;
 }
 
-/** The grid's cards: a flat list, or groups in display order. */
-export type Library = IFeedItem[] | Map<string, IFeedItem[]>;
+/** A group of the grid's cards, in display order. An ungrouped library is one group without a title. */
+export interface LibraryGroup {
+    /** Unique across every way to group, e.g. "year-2024". */
+    id: string;
+    title: string | null;
+    items: IFeedItem[];
+}
 
 export const DEFAULT_FILTERS: FilterConfig = {
     unwatchedMedia: false,
@@ -56,21 +61,23 @@ export const DEFAULT_ORDER: OrderConfig = {
 
 const NO_GROUP = "N/A";
 
-export function arrangeLibrary(items: IFeedItem[], query: LibraryQuery): Library {
+export function arrangeLibrary(items: IFeedItem[], query: LibraryQuery): LibraryGroup[] {
     const visible = items.filter(item => isVisible(item, query));
-    if (query.search) {
-        return searchByTitle(visible, query.search);
+    const {search, order} = query;
+    if (search) {
+        return ungrouped(searchByTitle(visible, search));
     }
-    const {order} = query;
     if (!order.groupBy || order.groupBy === "none") {
-        return sortItems(visible, order);
+        return ungrouped(sortItems(visible, order));
     }
-    const groups = groupItems(visible, order);
-    for (const [name, group] of groups) {
-        groups.set(name, sortItems(group, order));
-    }
-    return groups;
+    return groupItems(visible, order).map(([name, group]) => ({
+        id: `${order.groupBy}-${name}`,
+        title: groupTitle(order.groupBy, name, group.length),
+        items: sortItems(group, order),
+    }));
 }
+
+const ungrouped = (items: IFeedItem[]): LibraryGroup[] => [{id: "all", title: null, items}];
 
 function isVisible(item: IFeedItem, {isTorrents, mediaType, filters}: LibraryQuery): boolean {
     if (mediaType !== "all" && (item.type === "series") !== (mediaType === "series")) {
@@ -83,7 +90,8 @@ function isVisible(item: IFeedItem, {isTorrents, mediaType, filters}: LibraryQue
     return isTorrents || !filters.noMediaWithoutFiles || !!item.mediaFileCount;
 }
 
-function groupItems(items: IFeedItem[], order: OrderConfig): Map<string, IFeedItem[]> {
+/** The items by the grouped field's value, in display order. */
+function groupItems(items: IFeedItem[], order: OrderConfig): [string, IFeedItem[]][] {
     const byName = new Map<string, IFeedItem[]>();
     const add = (name: string, item: IFeedItem) => {
         const group = byName.get(name);
@@ -97,7 +105,7 @@ function groupItems(items: IFeedItem[], order: OrderConfig): Map<string, IFeedIt
             }
         }
         // smallest genres first
-        return new Map([...byName].sort(([, a], [, b]) => a.length - b.length));
+        return [...byName].sort(([, a], [, b]) => a.length - b.length);
     }
 
     const key = order.groupBy as keyof IFeedItem;
@@ -111,7 +119,7 @@ function groupItems(items: IFeedItem[], order: OrderConfig): Map<string, IFeedIt
     if (byName.has(NO_GROUP)) {
         names.push(NO_GROUP);
     }
-    return new Map(names.map(name => [name, byName.get(name)!]));
+    return names.map(name => [name, byName.get(name)!]);
 }
 
 function sortItems(items: IFeedItem[], order: OrderConfig): IFeedItem[] {
@@ -146,7 +154,7 @@ function sortItems(items: IFeedItem[], order: OrderConfig): IFeedItem[] {
 }
 
 /** A group's heading, from the group's name (the grouped field's value) and size. */
-export function groupTitle(groupBy: GroupBy, name: string, count: number): string {
+function groupTitle(groupBy: GroupBy, name: string, count: number): string {
     if (!name || name === NO_GROUP) {
         return NO_GROUP;
     }

@@ -317,13 +317,13 @@
   }
 
   /* ---- Library grid ----------------------------------------------------- */
-  .videos-scroll {
+  library-grid {
     padding-bottom: env(safe-area-inset-bottom);
     box-sizing: border-box;
   }
   .videos .group-header {
     min-width: 0;
-    width: calc(100% - 2 * var(--card-gap));
+    width: 100%;
     font-size: 1.5em;
   }
   .video {
@@ -342,10 +342,6 @@
         bottom: -34px;
       }
     }
-  }
-  /* the filters and settings panels cover the whole screen */
-  body:has(.panel .page) .goTop {
-    display: none;
   }
   .goTop {
     right: 0.5rem;
