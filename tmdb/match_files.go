@@ -20,14 +20,14 @@ import (
 const (
 	statusScanned   = "scanned"   // linked to its TMDB title
 	statusError     = "error"     // matching failed in a way the next sweep may get past
-	statusUnmatched = "unmatched" // TMDB has nothing for it, so the sweeps leave it out
+	statusUnmatched = "unmatched" // TMDB has nothing for it, so the sweeps don't ask again
 )
 
 // tmdbResourceNotFound is TMDB's status code for a title or episode it does not have.
 const tmdbResourceNotFound = 34
 
-// NeedsMatch selects the library files or torrents a sweep matches: those with
-// no title, apart from the ones TMDB had nothing for.
+// NeedsMatch selects the library files or torrents a sweep looks up on TMDB:
+// those with no title, apart from the ones TMDB had nothing for.
 var NeedsMatch = qm.Where(`metaDataId IS NULL AND status IS NOT ?`, statusUnmatched)
 
 // SweepProgress returns what a sweep matching item i of total tells the user
@@ -46,12 +46,19 @@ func MatchMediaFile(file *m.MediaFile, client *tmdb.Client, say func(string)) er
 	}
 	metaDataId, episodeId, err := matchName(client, file.Raw.String, find, say)
 	if err == nil {
-		file.MetaDataId, file.EpisodeId, file.Status = metaDataId, episodeId, null.StringFrom(statusScanned)
-		_, err = file.Update(context.Background(), db.DB, boil.Infer())
+		err = saveFileMatch(file, metaDataId, episodeId)
 	}
 	if err != nil {
 		saveMatchFailure("mediaFile", file.ID.Int64, err)
 	}
+	return err
+}
+
+// saveFileMatch saves the title (and episode) a library file is of.
+func saveFileMatch(file *m.MediaFile, metaDataId, episodeId null.Int64) error {
+	file.MetaDataId, file.EpisodeId = metaDataId, episodeId
+	file.Status, file.ScanError = null.StringFrom(statusScanned), null.String{}
+	_, err := file.Update(context.Background(), db.DB, boil.Infer())
 	return err
 }
 

@@ -320,6 +320,11 @@ func (w *Walker) Sweep(paths []string) (changed bool) {
 	// insert into db (not duplicates)
 	changed = w.insertMediaFilesToDB(entries) > 0
 
+	// the files that have a torrent in the DB need no search on TMDB
+	if gtmdb.LinkFilesByTorrent() > 0 {
+		changed = true
+	}
+
 	ctx := context.Background()
 	// get all missing metadata for files and query TMDB
 	filesWithoutMetaData, err := m.MediaFiles(gtmdb.NeedsMatch).All(ctx, db.DB)
