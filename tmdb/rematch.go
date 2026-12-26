@@ -42,7 +42,7 @@ func RematchTorrent(torrentId, chosen int64) (title string, moved int, err error
 	if oldMetaId != 0 {
 		// a title of the other kind is not the one a search could find again:
 		// the series with its TMDB id is another title
-		if old, err := m.MetaData(qm.Where("id = ?", oldMetaId)).One(ctx, db.DB); err == nil && old.Series.Bool == isSeriesTorrent(*tor) {
+		if old, err := m.MetaData(qm.Where("id = ?", oldMetaId)).One(ctx, db.DB); err == nil && old.Series.Bool == ptnutil.IsEpisode(*tor) {
 			exclude = old.TMDBID.Int64
 		}
 	}
@@ -149,7 +149,7 @@ func SearchTitlesForTorrent(torrentId int64, query string) (*TitleChoices, error
 	if file.MetaDataId.Valid && file.MetaDataId.Int64 != 0 {
 		// the choices are of the torrent's kind, so a title of the other kind
 		// with the same TMDB id is none of them
-		if md, err := m.MetaData(qm.Where("id = ?", file.MetaDataId.Int64)).One(ctx, db.DB); err == nil && md.Series.Bool == isSeriesTorrent(*tor) {
+		if md, err := m.MetaData(qm.Where("id = ?", file.MetaDataId.Int64)).One(ctx, db.DB); err == nil && md.Series.Bool == ptnutil.IsEpisode(*tor) {
 			current = md.TMDBID.Int64
 		}
 		if file.Title.String != "" {
@@ -166,7 +166,7 @@ func SearchTitlesForTorrent(torrentId int64, query string) (*TitleChoices, error
 
 	options := map[string]string{"language": LANG}
 	choices := []TitleChoice{}
-	if isSeriesTorrent(*tor) {
+	if ptnutil.IsEpisode(*tor) {
 		res, err := enrichmentClient.GetSearchTVShow(query, options)
 		if err != nil {
 			return nil, err

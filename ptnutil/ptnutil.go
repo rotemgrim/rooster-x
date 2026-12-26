@@ -40,6 +40,12 @@ func SafeParse(name string) (info *ptn.TorrentInfo, err error) {
 	return info, nil
 }
 
+// IsEpisode says whether a parsed name is of an episode rather than a movie. A
+// season alone doesn't make it one, as upstream reads it from a resolution too.
+func IsEpisode(info ptn.TorrentInfo) bool {
+	return info.Season > 0 && info.Episode > 0
+}
+
 // The folders named for their season: "Season 2", and just "S02".
 var seasonFolders = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\bseason[ ._-]?([0-9]{1,2})\b`),
@@ -55,7 +61,7 @@ func Season(path string) int {
 	if len(parts) == 0 {
 		return 0
 	}
-	if info, err := SafeParse(parts[len(parts)-1]); err == nil && info.Episode > 0 && info.Season > 0 {
+	if info, err := SafeParse(parts[len(parts)-1]); err == nil && IsEpisode(*info) {
 		return info.Season
 	}
 	for i := len(parts) - 2; i >= 0; i-- {

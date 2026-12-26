@@ -159,7 +159,7 @@ func unlinkWrongKind(db *sql.DB) {
 				continue
 			}
 			// the rule matching goes by to search for a series or a movie
-			if episode := tor.Season > 0 && tor.Episode > 0; episode != series {
+			if ptnutil.IsEpisode(*tor) != series {
 				wrong = append(wrong, l)
 			}
 		}

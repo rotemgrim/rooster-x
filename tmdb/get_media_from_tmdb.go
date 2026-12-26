@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go-poc/db"
 	m "go-poc/models"
+	"go-poc/ptnutil"
 	"log"
 	"strconv"
 	"strings"
@@ -39,13 +40,8 @@ func GetMediaFromTMDB(tmdbClient *tmdb.Client, tor ptn.TorrentInfo) (*m.MetaDatu
 // is known, and falls back to searching TMDB by the parsed title otherwise.
 // exclude is the TMDB id of a show that is known not to be the one (0 for none).
 func GetMediaFromTMDBWithImdb(tmdbClient *tmdb.Client, tor ptn.TorrentInfo, imdbId string, exclude int64) (*m.MetaDatum, []string, error) {
-	tmdbID := findTMDBIDByImdb(tmdbClient, imdbId, isSeriesTorrent(tor))
+	tmdbID := findTMDBIDByImdb(tmdbClient, imdbId, ptnutil.IsEpisode(tor))
 	return getMediaByTMDBID(tmdbClient, tor, tmdbID, exclude)
-}
-
-// isSeriesTorrent says whether a torrent is of an episode rather than a movie.
-func isSeriesTorrent(tor ptn.TorrentInfo) bool {
-	return tor.Episode > 0 && tor.Season > 0
 }
 
 // getMediaByTMDBID builds the metadata of the TMDB title tmdbID, or of the one
@@ -56,7 +52,7 @@ func getMediaByTMDBID(tmdbClient *tmdb.Client, tor ptn.TorrentInfo, tmdbID, excl
 	var genres []string
 	err := error(nil)
 
-	if isSeriesTorrent(tor) {
+	if ptnutil.IsEpisode(tor) {
 		newMd, genres, err = getSeriesMetaData(tmdbClient, tor, tmdbID, exclude)
 	} else {
 		newMd, genres, err = getMovieMetaData(tmdbClient, tor, tmdbID, exclude)

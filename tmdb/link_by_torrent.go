@@ -46,7 +46,7 @@ func LinkFilesByTorrent() (linked int) {
 		if err != nil {
 			continue
 		}
-		series := isSeriesTorrent(*tor)
+		series := ptnutil.IsEpisode(*tor)
 		title := titles[parsedName{normalizeTitle(tor.Title), tor.Year, series}]
 		if title == 0 {
 			continue
