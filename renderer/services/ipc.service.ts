@@ -162,6 +162,14 @@ export class IpcService {
         return promiseIpc.send("get-media-files", payload, onStored);
     }
 
+    /**
+     * The sizes of a movie's (episodeId null) or an episode's torrents, by torrent
+     * id. Looks up the ones that have none stored; those not found are left out.
+     */
+    public static getTorrentSizes(payload: {metaDataId: number, episodeId: number | null}): Promise<Record<number, number>> {
+        return promiseIpc.send("get-torrent-sizes", payload);
+    }
+
     public static getMetaDataByFileId(payload: {id: number}): Promise<IFileMetaData> {
         return promiseIpc.send("get-meta-data-by-file-id", payload);
     }

@@ -5,7 +5,7 @@ import {formatClock} from "../common/commonUtils";
 import {isPhone} from "../common/layout";
 import "./EpisodeCard";
 import "./MediaFileCard";
-import "./TorrentFileCard";
+import "./TorrentList";
 import "./DidWatched";
 import "./AddToList";
 import {FoldedSeasons, seasonList} from "./season-groups";
@@ -761,9 +761,7 @@ export class VideoDetails extends LitElement {
                         : ""}
                     ${this.video.type === "movie" && this.video.torrentFiles && this.video.torrentFiles.length > 0
                         ? html` <div class="media-files">
-                              ${this.video.torrentFiles.map(mf => {
-                                  return html` <torrent-file-card .torrentFile=${mf}> </torrent-file-card>`;
-                              })}
+                              <torrent-list .torrents=${this.video.torrentFiles}></torrent-list>
                           </div>`
                         : ""}
                     <br /><br />

@@ -4,17 +4,16 @@ import {IpcService} from "../services/ipc.service";
 import {type MediaFile} from "../entity/MediaFile";
 import {VideoDetails} from "./VideoDetails";
 import "./MediaFileCard";
-import "./TorrentFileCard";
+import "./TorrentList";
 import {IEpisodeExtended} from "../common/models/IMetaDataExtended";
 import {RoosterX} from "./RoosterX";
-import {type TorrentFile} from "../entity/TorrentFile";
 
 @customElement("episode-card")
 export class EpisodeCard extends LitElement {
     @property() public videoDetails: VideoDetails;
     @property() public episode: IEpisodeExtended;
-    @property() public isShowPlayOptions: boolean;
-    @property() public isShowDownloadOptions: boolean;
+    // The list open under the episode: its files, or its files and torrents.
+    @state() private openList: null | "files" | "torrents" = null;
     // MPV watch progress for this episode. Supplied by the parent
     // <video-details> via a single bulk fetch (see VideoDetails
     // .startEpisodesWatchProgressPoll) instead of one request per card.
@@ -30,13 +29,6 @@ export class EpisodeCard extends LitElement {
     public createRenderRoot() {
         return this;
     }
-
-    constructor() {
-        super();
-        this.isShowPlayOptions = false;
-        this.isShowDownloadOptions = false;
-    }
-
 
     private renderWatchProgress() {
         // Manual "watched" flag wins → green 100%.
@@ -57,14 +49,14 @@ export class EpisodeCard extends LitElement {
     public playEpisode() {
         if (this.episode && this.episode.mediaFiles && this.episode.mediaFiles.length > 1) {
             // show options for select
-            this.isShowPlayOptions = !this.isShowPlayOptions;
+            this.toggleList("files");
         } else if (
             this.episode &&
             (!this.episode.mediaFiles || this.episode.mediaFiles?.length === 0) &&
             this.episode.torrentFiles?.length > 0
         ) {
             // show download options
-            this.isShowDownloadOptions = !this.isShowDownloadOptions;
+            this.toggleList("torrents");
         } else {
             this.playFile(this.episode.mediaFiles[0]);
         }
@@ -72,7 +64,11 @@ export class EpisodeCard extends LitElement {
 
     private toggleTorrents(e: Event) {
         e.stopPropagation();
-        this.isShowDownloadOptions = !this.isShowDownloadOptions;
+        this.toggleList("torrents");
+    }
+
+    private toggleList(list: "files" | "torrents") {
+        this.openList = this.openList === list ? null : list;
     }
 
     private playFile(mFile: MediaFile) {
@@ -85,10 +81,6 @@ export class EpisodeCard extends LitElement {
 
     public fileOptions(file: MediaFile) {
         return html`<media-file-card .mediaFile=${file} @playMedia=${this.playMediaEvent}></media-file-card>`;
-    }
-
-    public static torrentFileOptions(file: TorrentFile) {
-        return html`<torrent-file-card .torrentFile=${file}></torrent-file-card>`;
     }
 
     private setWatch(e) {
@@ -139,6 +131,8 @@ export class EpisodeCard extends LitElement {
     }
 
     public render() {
+        const count = this.episode.torrentFiles?.length ?? 0;
+        const torrentsOpen = this.openList === "torrents";
         return html`<div class="episode ${this.episode.isWatched ? `watched` : ``}">
                 <span class="title" alt="${this.getPlotTitle()}">
                     S${this.episode.season!.toString().padStart(2, "0")}-E${this.episode.episode
@@ -146,11 +140,11 @@ export class EpisodeCard extends LitElement {
                         .padStart(2, "0")}
                     - ${this.episode.title}
                 </span>
-                ${this.episode.mediaFiles?.length > 0 && this.episode.torrentFiles?.length > 0
-                    ? html`<div class="ep-torrents-btn ${this.isShowDownloadOptions ? "open" : ""}"
-                          title="${this.isShowDownloadOptions ? "Hide" : "Show"} ${this.episode.torrentFiles.length} torrents"
+                ${this.episode.mediaFiles?.length > 0 && count > 0
+                    ? html`<div class="ep-torrents-btn ${torrentsOpen ? "open" : ""}"
+                          title="${torrentsOpen ? "Hide" : "Show"} the torrents, to download another version"
                           @click=${this.toggleTorrents}>
-                          <i class="material-icons">cloud_download</i>${this.episode.torrentFiles.length}
+                          <i class="material-icons">cloud_download</i>${count} torrent${count === 1 ? "" : "s"}
                       </div>`
                     : ""}
                 <div class="image" tabindex="0" @click=${this.playEpisode} title="${this.getTitle()}">
@@ -173,9 +167,9 @@ export class EpisodeCard extends LitElement {
                 </div>
                 <span class="plot ${this.plotOpen ? "open" : ""}" @click=${() => (this.plotOpen = !this.plotOpen)}>${this.episode.plot}</span>
             </div>
-            ${this.isShowPlayOptions ? html`<br />${this.episode.mediaFiles.map(f => this.fileOptions(f))}` : ""}
-            ${this.isShowDownloadOptions
-                ? html`<br />${this.episode.torrentFiles.map(f => EpisodeCard.torrentFileOptions(f))}`
-                : ""}`;
+            ${this.openList
+                ? html`<br />${this.episode.mediaFiles?.map(f => this.fileOptions(f))}`
+                : ""}
+            ${torrentsOpen ? html`<torrent-list .torrents=${this.episode.torrentFiles}></torrent-list>` : ""}`;
     }
 }

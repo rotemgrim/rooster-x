@@ -126,6 +126,7 @@ func fetchTorrentsFromSearch() {
 			Raw:        null.StringFrom(torrent.Name),
 			Title:      null.StringFrom(tor.Title),
 			Magnet:     null.StringFrom(torrent.Magnet),
+			Size:       null.Int64From(torrent.Size),
 			EpisodeId:  null.Int64{},
 			Year:       null.Int64From(int64(tor.Year)),
 			Resolution: null.StringFrom(tor.Resolution),

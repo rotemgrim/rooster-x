@@ -25,6 +25,7 @@ func (s *Server) SetRoutes() {
 	s.on("get-media", s.GetAllMedia)
 	s.onTitle("get-episodes", titleField("metaDataId"), s.GetAllEpisodes)
 	s.onTitle("get-media-files", titleField("metaDataId"), s.GetMediaFilesByMetaId)
+	s.onTitle("get-torrent-sizes", titleField("metaDataId"), s.GetTorrentSizes)
 	s.on("open-external", s.OpenExternal)
 	s.on("open-in-mpv", s.OpenInMPV)
 	s.on("engine-add", s.EngineAdd)

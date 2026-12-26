@@ -11,6 +11,8 @@ export interface MediaFile {
 
     hash: string;
 
+    size: number | null; // bytes
+
     metaData: MetaData;
 
     episode: Episode;

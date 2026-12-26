@@ -412,6 +412,12 @@ video-details {
 
 episode-card {
   float: left;
+  /* a long file name shortens instead of pushing the line's icons out of view */
+  max-width: 100%;
+}
+
+torrent-list {
+  display: block;
 }
 
 media-file-card,
@@ -440,10 +446,11 @@ torrent-file-card {
     font-size: 3em;
   }
 
-  /* %extend_1 base (shared by .resolution, .audio, .quality) */
+  /* %extend_1 base (shared by .resolution, .audio, .quality, .size) */
   & .resolution,
   & .audio,
-  & .quality {
+  & .quality,
+  & .size {
     background-color: darkmagenta;
     font-size: 1.9em;
     padding: 0 0.5em;
@@ -453,6 +460,9 @@ torrent-file-card {
   }
   & .audio {
     background-color: darkorange;
+  }
+  & .size {
+    background-color: rgba(0, 0, 0, 0.45);
   }
   /* Resolution tiers — 1080p uses the default (darkmagenta) above. */
   & .resolution.res-8k   { background-color: #d97706; }   /* 8K — deep orange */
@@ -465,7 +475,7 @@ torrent-file-card {
     background-color: darkred;
   }
   /* Quality tiers — communicates source quality at a glance.
-     Tier classes are emitted by MediaFileCard.qualityTier(). */
+     Tier classes are emitted by qualityTier() in web-components/release-chips.ts. */
   & .quality.tier-great { background-color: #16a34a; }   /* BluRay / REMUX / UHD — vivid green */
   & .quality.tier-good  { background-color: #2563eb; }   /* WEB-DL / WEBRip — bold blue */
   & .quality.tier-ok    { background-color: #f59e0b; }   /* HDTV / HDRip / DVDRip — amber */

@@ -571,6 +571,7 @@
     & .resolution,
     & .audio,
     & .quality,
+    & .size,
     & .peers,
     & .engine-status {
       font-size: 1.3em;

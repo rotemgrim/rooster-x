@@ -11,6 +11,12 @@ export interface TorrentFile {
 
     magnet: string;
 
+    size: number | null; // bytes; null for older torrents until <torrent-list> has looked it up
+
+    metaDataId: number;
+
+    episodeId: number | null;
+
     metaData: MetaData;
 
     episode: Episode;

@@ -25,7 +25,10 @@ type Torrent struct {
 }
 
 // apibay.org is the JSON API behind thepiratebay.org's own front end.
-const apibayUrl = "https://apibay.org/precompiled/data_top100_%s.json"
+const (
+	apibayUrl       = "https://apibay.org/precompiled/data_top100_%s.json"
+	apibaySearchUrl = "https://apibay.org/q.php?q="
+)
 
 var top100Lists = []string{
 	"48h_211", // movies trending in the last 48 hours 2160p
@@ -96,21 +99,8 @@ func Lookup(timeout time.Duration) ([]Torrent, error) {
 }
 
 func fetchList(ctx context.Context, list string) ([]Torrent, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf(apibayUrl, list), nil)
-	if err != nil {
-		return nil, err
-	}
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("status %d", res.StatusCode)
-	}
-
 	var items []apibayTorrent
-	if err := json.NewDecoder(res.Body).Decode(&items); err != nil {
+	if err := getJSON(ctx, fmt.Sprintf(apibayUrl, list), &items); err != nil {
 		return nil, err
 	}
 
@@ -132,6 +122,43 @@ func fetchList(ctx context.Context, list string) ([]Torrent, error) {
 		})
 	}
 	return torrents, nil
+}
+
+// SearchSizes searches apibay for torrents by name and returns the size in bytes
+// of each one found (100 at most) by its info hash.
+func SearchSizes(query string) (map[string]int64, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	// unlike the lists, a search has its numbers as strings
+	var items []struct {
+		InfoHash string `json:"info_hash"`
+		Size     int64  `json:"size,string"`
+	}
+	if err := getJSON(ctx, apibaySearchUrl+url.QueryEscape(query), &items); err != nil {
+		return nil, err
+	}
+	sizes := make(map[string]int64, len(items))
+	for _, it := range items {
+		sizes[it.InfoHash] = it.Size
+	}
+	return sizes, nil
+}
+
+func getJSON(ctx context.Context, url string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return err
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("status %d", res.StatusCode)
+	}
+	return json.NewDecoder(res.Body).Decode(out)
 }
 
 func buildMagnet(infoHash, name string) string {

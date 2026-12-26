@@ -4,7 +4,7 @@ import {type TorrentFile} from "../entity/TorrentFile";
 import {RoosterX} from "./RoosterX";
 import {IpcService} from "../services/ipc.service";
 import {EngineService, hasVideo, largestVideo, type IEngineStatus} from "../services/engine.service";
-import {MediaFileCard} from "./MediaFileCard";
+import {releaseChips} from "./release-chips";
 import {chunksBar} from "./chunks";
 import {playTorrent} from "./TorrentFilePicker";
 import {loggedInUser} from "../common/session";
@@ -184,15 +184,11 @@ export class TorrentFileCard extends LitElement {
     }
 
     public render() {
-        const qTier = MediaFileCard.qualityTier(this.torrentFile.quality);
-        const rTier = MediaFileCard.resolutionTier(this.torrentFile.resolution);
         return html`<div @click=${this.downloadInEngine} class="torrent-file" title="${this.engine ? this.torrentFile.raw : "Download in RoosterX"}">
             ${this.torrentFile.title ? html`<div class="raw">${this.torrentFile.raw}</div>` : ""}
             <div class="torrent-controls">
                 <i class="material-icons">${this.engine ? "downloading" : "cloud_download"}</i>
-                ${this.torrentFile.resolution ? html`<div class="resolution ${rTier}">${this.torrentFile.resolution}</div>` : ""}
-                ${this.torrentFile.audio ? html`<div class="audio">${this.torrentFile.audio}</div>` : ""}
-                ${this.torrentFile.quality ? html`<div class="quality ${qTier}">${this.torrentFile.quality}</div>` : ""}
+                ${releaseChips(this.torrentFile)}
                 ${this.renderPeers()}
                 ${this.renderEngine()}
                 ${isLimited(loggedInUser()) ? "" : html`<i class="material-icons engine-rematch"
